@@ -42,7 +42,7 @@ function App() {
   useTheme();
 
   return (
-    <Router>
+    <Router basename={import.meta.env.BASE_URL}>
       <div className="flex gap-0 min-h-screen p-0 bg-background font-inter text-text-primary box-border w-full max-w-none overflow-hidden app-container">
         <NotificationContainer
           notifications={notifications}

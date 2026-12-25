@@ -45,11 +45,18 @@ if (_isDev) {
 
 import { ErrorBoundary } from './components/ErrorBoundary';
 
+const basePath = import.meta.env.BASE_URL.replace(/\/+$/, '');
+const routePath = (
+  basePath && window.location.pathname.startsWith(basePath)
+    ? window.location.pathname.slice(basePath.length)
+    : window.location.pathname
+).replace(/\/+$/, '') || '/';
+
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <QueryClientProvider client={queryClient}>
       <ErrorBoundary>
-        {window.location.pathname === '/overlay' ? <LiveSpectatorPage overlay /> : window.location.pathname === '/artwork' ? <Suspense fallback={<p role="status">Loading artwork lab…</p>}><ArtworkLab /></Suspense> : <App />}
+        {routePath === '/overlay' ? <LiveSpectatorPage overlay /> : routePath === '/artwork' ? <Suspense fallback={<p role="status">Loading artwork lab…</p>}><ArtworkLab /></Suspense> : <App />}
       </ErrorBoundary>
     </QueryClientProvider>
   </React.StrictMode>,

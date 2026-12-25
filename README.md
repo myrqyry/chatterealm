@@ -2,7 +2,7 @@
 
 A hand-drawn fantasy battle royale for stream chat and browser players. Explore an illustrated realm, gather supplies, and survive a shrinking safe circle. Outside the circle the old map dissolves into illegible ink; after the cataclysm, a new region is gradually drawn into existence.
 
-**Status:** source-available playable build with authoritative multiplayer rounds, browser play, read-only spectator/overlay views, and optional receive-only chat integration.
+**Status:** source-available playable build with authoritative multiplayer rounds, browser play, read-only spectator/overlay views, and optional receive-only chat integration. The [GitHub Pages preview](https://myrqyry.github.io/chatterealm/) serves the static frontend UI (artwork lab, demos, layout), while live multiplayer rooms require running the Node/Socket.IO backend separately.
 
 ## Highlights
 

@@ -27,8 +27,15 @@ export class WebSocketClient {
   private messageTimer?: ReturnType<typeof setTimeout>;
 
   constructor() {
-    // The OBS entry point only needs the separate spectator transport.
-    if (typeof window === 'undefined' || !['/overlay','/artwork'].includes(window.location.pathname)) this.connect();
+    // The OBS entry point and artwork lab do not need the player transport.
+    const basePath = import.meta.env.BASE_URL.replace(/\/+$/, '');
+    const routePath = typeof window === 'undefined'
+      ? '/'
+      : (basePath && window.location.pathname.startsWith(basePath)
+          ? window.location.pathname.slice(basePath.length)
+          : window.location.pathname
+        ).replace(/\/+$/, '') || '/';
+    if (typeof window === 'undefined' || !['/overlay', '/artwork'].includes(routePath)) this.connect();
   }
 
   /**
