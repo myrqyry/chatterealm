@@ -49,6 +49,10 @@ export class WebSocketClient {
    * Keeps transport internals private while letting callers await a connection attempt.
    */
   public async ensureConnected(): Promise<void> {
+    if (isStaticPreviewMode()) {
+      throw new Error('Live backend unavailable in static preview');
+    }
+
     if (this.socket?.connected || this.isConnected) {
       return;
     }
@@ -92,6 +96,9 @@ export class WebSocketClient {
 
   // Connection management
   private connect(): void {
+    if (isStaticPreviewMode()) {
+      return;
+    }
     try {
       // Use environment variable for the backend URL
       // Prefer an explicit WebSocket URL if provided, otherwise use the backend URL or connect to same-origin
@@ -281,6 +288,10 @@ export class WebSocketClient {
   }
 
   public sendPlayerCommand(command: Omit<PlayerCommand, 'playerId'>): void {
+    if (isStaticPreviewMode()) {
+      useGameStore.getState().setGameMessage('Live commands require running the Chatter Realm backend.');
+      return;
+    }
     if (!this.socket || !this.isConnected) {
       throttledError('CLIENT_ERROR', `Cannot send command - socket: ${!!this.socket}, connected: ${this.isConnected}`);
       useGameStore.getState().setGameMessage('Not connected to game server');

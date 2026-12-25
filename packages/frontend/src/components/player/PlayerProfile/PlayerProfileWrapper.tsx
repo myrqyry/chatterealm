@@ -2,6 +2,7 @@ import { useEffect,useState } from 'react';
 import { Link,useParams } from 'react-router-dom';
 import type { PlayerProfile } from '@chatterealm/shared';
 import { webSocketClient } from '../../../services/webSocketClient';
+import { isStaticPreviewMode } from '../../../utils/staticPreview';
 import PlayerProfileComponent from './PlayerProfile';
 
 export default function PlayerProfileWrapper(){
@@ -9,6 +10,10 @@ export default function PlayerProfileWrapper(){
  const [profile,setProfile]=useState<PlayerProfile|null>(null);
  const [state,setState]=useState<'loading'|'missing'|'ready'>('loading');
  useEffect(()=>{
+  if(isStaticPreviewMode()){
+   setProfile(null);setState('missing');
+   return;
+  }
   let active=true;
   let socket:ReturnType<typeof webSocketClient.getSocket>;
   let timer:ReturnType<typeof setTimeout>;

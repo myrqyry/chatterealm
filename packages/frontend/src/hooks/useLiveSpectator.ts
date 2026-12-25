@@ -2,10 +2,15 @@ import { useEffect, useReducer } from 'react';
 import { io } from 'socket.io-client';
 import { COMPACT_PLAYER_AVATARS, STREAM_EVENT_CHANNEL, type GameStateDelta, type GameWorld } from '@chatterealm/shared';
 import { initialSpectatorState, updateSpectatorState } from '../services/spectatorState';
+import { isStaticPreviewMode } from '../utils/staticPreview';
 
 export function useLiveSpectator() {
   const [state, dispatch] = useReducer(updateSpectatorState, initialSpectatorState);
   useEffect(() => {
+    if (isStaticPreviewMode()) {
+      dispatch({ type: 'disconnected' });
+      return;
+    }
     const base = import.meta.env.VITE_WS_URL || import.meta.env.VITE_BACKEND_URL || '';
     const socket = io(base.replace(/\/+$/, '') + '/spectate', {
       auth: { [COMPACT_PLAYER_AVATARS]: true },
