@@ -122,8 +122,8 @@ export class EnvironmentEffectService {
           }
         } else {
           buffService.apply(player, effect.buff, now, {
-            strength: effect.strength,
-            durationMs: effect.durationMs,
+            strength,
+            durationMs,
           });
           changed = true;
         }

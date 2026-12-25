@@ -71,7 +71,7 @@ test('room ticks synchronize player and NPC occupancy before both can move',asyn
   for(const row of world.grid)for(const t of row)t.type=BiomeType.PLAIN;
   const p=createMockPlayer('a','A',{x:5,y:5});
   const npc:NPC={id:'npc-blocker',name:'Goblin',type:'monster',position:{x:5,y:6},
-   stats:{hp:10,maxHp:10,attack:1,defense:0,speed:1},behavior:'passive',lootTable:[],isAlive:true,lastMoveTime:0};
+   stats:{hp:10,maxHp:10,attack:1,defense:0,speed:1},behavior:'wandering',lootTable:[],isAlive:true,lastMoveTime:0};
   world.npcs.push(npc);
   room.addPlayer(p);
   now+=10000;

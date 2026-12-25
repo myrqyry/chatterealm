@@ -319,13 +319,4 @@ Happy coding! 🚀
 
 ## Local browser verification
 
-Use the [loopback launcher](DEPLOYMENT.md) for ordinary gameplay; no Twitch credentials or cloud AI key is required. After building, run the existing browser smoke scripts from packages/backend. Configure PLAYWRIGHT_MODULE to an installed Playwright package and PLAYWRIGHT_CHROMIUM_EXECUTABLE if needed. For example:
-
-```bash
-cd packages/backend
-node scripts/local-browser-player-smoke.cjs
-node scripts/local-inventory-smoke.cjs
-node scripts/local-settings-smoke.cjs
-```
-
-These launch isolated rooms on port 13000 by default; ensure the test port is free. Other smoke scripts have their own port requirements; inspect before running and never stop an active room just to test. The configured frontend ESLint rules are a bounded correctness gate, and application typecheck excludes tests/MSW files as before. Backend uses Jest; frontend uses Vitest. Preserve unrelated working-tree edits and keep machine-specific state in ignored local files. A passing browser smoke test does not qualify OBS or real Twitch participation.
+Use the [loopback launcher](DEPLOYMENT.md) for ordinary gameplay; no Twitch credentials or cloud AI key is required. The configured frontend ESLint rules are a bounded correctness gate, and application typecheck excludes tests/MSW files as before. Backend uses Jest; frontend uses Vitest. Preserve unrelated working-tree edits and keep machine-specific state in ignored local files.
