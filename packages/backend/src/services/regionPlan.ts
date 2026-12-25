@@ -230,6 +230,7 @@ export function generateRegion(width: number,height: number,seed: number,reserve
 export interface SelectRegionOptions {
   planVersion?: 1 | 2;
   previousTheme?: RegionThemeId;
+  preferredTheme?: RegionThemeId;
 }
 
 export function selectNewRegion(
@@ -242,7 +243,9 @@ export function selectNewRegion(
   const height = previous.length;
   if (options?.planVersion === 2) {
     const seed = (oldSeed + Math.imul(1, 0x9e3779b9)) >>> 0;
-    const theme = pickRegionTheme(seed, options.previousTheme);
+    const theme = options.preferredTheme && REGION_THEME_IDS.includes(options.preferredTheme)
+      ? options.preferredTheme
+      : pickRegionTheme(seed, options.previousTheme);
     return generateThemedRegion(width, height, seed, reserved, theme);
   }
   let best: RegionPlan | undefined;

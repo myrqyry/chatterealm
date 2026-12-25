@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
-import { BUILDING_BLUEPRINTS, GameWorld, Player as PlayerData, PlayerProfile, GAME_CONFIG, GameStateDelta, WorldLifecycle, ItemType, ItemRarity, ClassAbilityId, type AbilityTarget, type GridCellPatch, type Item } from '@chatterealm/shared';
+import { BUILDING_BLUEPRINTS, Buff, GameWorld, Player as PlayerData, PlayerProfile, GAME_CONFIG, GameStateDelta, WorldLifecycle, ItemType, ItemRarity, ClassAbilityId, type AbilityTarget, type GridCellPatch, type Item, type RegionThemeId } from '@chatterealm/shared';
 import { GameStateManager } from '../services/gameStateManager';
 import { Player } from './Player';
 import { PlayerService } from '../services/PlayerService';
@@ -17,6 +17,11 @@ import { BuffService } from '../services/BuffService';
 import { EnvironmentEffectService } from '../services/EnvironmentEffectService';
 import { ClassAbilityService, type AbilityResult } from '../services/ClassAbilityService';
 import { StreamEventFeed } from '../services/StreamEventFeed';
+import { REGION_THEME_IDS } from '../services/regionPlan';
+
+export type CommunityEventKind = 'raid' | 'subscription' | 'gift-subscription' | 'cheer' | 'donation';
+const COMMUNITY_COOLDOWN_MS = 15_000;
+const MAX_THEME_VOTERS = 2048;
 
 type DirtyCollection = 'players' | 'npcs' | 'items' | 'buildings' | 'grid' | 'world';
 type DirtyFlags = Record<DirtyCollection, boolean>;
@@ -97,6 +102,8 @@ export class GameRoom {
   private buffs = new BuffService();
   private environment = new EnvironmentEffectService();
   private abilities: ClassAbilityService;
+  private themeVotes = new Map<string, RegionThemeId>();
+  private lastCelebrationAt = -Infinity;
   private pacing = {
     paused: false,
     pausedAt: 0,
@@ -266,6 +273,7 @@ export class GameRoom {
       }
     }
     if (previousPhase === 'rebirth' && world.phase === 'exploration') this.battle.reopen(world);
+    if (previousPhase === 'cataclysm' && world.phase === 'rebirth') this.themeVotes.clear();
     if (previousPhase === 'cataclysm' || previousPhase === 'rebirth' || world.phase === 'rebirth') {
       this.movementService.updateOccupiedPositions(world);
     }
@@ -436,6 +444,107 @@ export class GameRoom {
 
   public drainStreamEvents() {
     return this.streamFeed.drain();
+  }
+
+  public getThemeVoteSummary(): { votes: Partial<Record<RegionThemeId, number>>; leader: RegionThemeId | null; total: number } {
+    const counts = new Map<RegionThemeId, number>();
+    let leader: RegionThemeId | null = null;
+    let best = 0;
+    for (const theme of this.themeVotes.values()) {
+      const next = (counts.get(theme) ?? 0) + 1;
+      counts.set(theme, next);
+      if (next > best) { best = next; leader = theme; }
+    }
+    const votes: Partial<Record<RegionThemeId, number>> = {};
+    for (const [theme, count] of counts) votes[theme] = count;
+    return { votes, leader, total: this.themeVotes.size };
+  }
+
+  public voteRegionTheme(voterId: string, theme: RegionThemeId): {
+    success: boolean;
+    message: string;
+    leader: RegionThemeId | null;
+    votes: number;
+  } {
+    const world = this.getGameState();
+    if (this.pacing.paused) {
+      return { success: false, message: 'Match is paused', ...this.themeVoteLeaderCount() };
+    }
+    if (world.phase === 'rebirth') {
+      return { success: false, message: 'Rebirth is already underway', ...this.themeVoteLeaderCount() };
+    }
+    if (!REGION_THEME_IDS.includes(theme)) {
+      return { success: false, message: 'Unknown region theme', ...this.themeVoteLeaderCount() };
+    }
+    if (!this.themeVotes.has(voterId) && this.themeVotes.size >= MAX_THEME_VOTERS) {
+      return { success: false, message: 'Vote limit reached', ...this.themeVoteLeaderCount() };
+    }
+    this.themeVotes.set(voterId, theme);
+    const summary = this.getThemeVoteSummary();
+    this.cataclysmService.setNextTheme(summary.leader ?? undefined);
+    const count = summary.votes[theme] ?? 0;
+    return {
+      success: true,
+      message: `Voted ${theme} (${count} vote${count === 1 ? '' : 's'})`,
+      leader: summary.leader,
+      votes: count,
+    };
+  }
+
+  private themeVoteLeaderCount(): { leader: RegionThemeId | null; votes: number } {
+    const summary = this.getThemeVoteSummary();
+    return { leader: summary.leader, votes: summary.leader ? (summary.votes[summary.leader] ?? 0) : 0 };
+  }
+
+  public applyCommunityCelebration(
+    kind: CommunityEventKind,
+    actor: string,
+    options?: { amount?: number; now?: number }
+  ): { success: boolean; message: string; inspiredCount: number; droppedSupply: boolean } {
+    const world = this.getGameState();
+    if (this.pacing.paused) {
+      return { success: false, message: 'Match is paused', inspiredCount: 0, droppedSupply: false };
+    }
+    if (world.phase === 'rebirth') {
+      return { success: false, message: 'Rebirth is underway', inspiredCount: 0, droppedSupply: false };
+    }
+    const now = options?.now ?? Date.now();
+    if (now - this.lastCelebrationAt < COMMUNITY_COOLDOWN_MS) {
+      return { success: false, message: 'Celebration cooldown active', inspiredCount: 0, droppedSupply: false };
+    }
+    const living = world.players.filter(p => p.isAlive);
+    if (!living.length) {
+      return { success: false, message: 'No active players', inspiredCount: 0, droppedSupply: false };
+    }
+    this.lastCelebrationAt = now;
+    const rawAmount = options?.amount;
+    const amount = typeof rawAmount === 'number' && Number.isSafeInteger(rawAmount) && rawAmount > 0
+      ? Math.min(rawAmount, 1_000_000)
+      : undefined;
+    const durationMs = kind === 'raid' || kind === 'gift-subscription' ? 20_000 : 12_000;
+    for (const player of living) {
+      this.buffs.apply(player, Buff.Inspired, now, { durationMs });
+    }
+    const shouldDrop = kind === 'raid' || kind === 'gift-subscription' || kind === 'donation' ||
+      (kind === 'cheer' && (amount ?? 0) >= 100);
+    const dropped = shouldDrop ? Boolean(this.cataclysmService.dropCommunitySupply(world)) : false;
+    const summary = kind === 'raid'
+      ? (amount ? `sent a raid of ${amount}` : 'sent a raid')
+      : kind === 'gift-subscription'
+        ? (amount && amount > 1 ? `gifted ${amount} subs` : 'gifted a sub')
+        : kind === 'subscription'
+          ? 'subscribed'
+          : kind === 'cheer'
+            ? (amount ? `cheered ${amount} bits` : 'cheered')
+            : (amount ? `sent a gift (${amount})` : 'sent a gift');
+    this.streamFeed.record({ kind: 'community', actor, summary });
+    this.markDirty('players', ...(dropped ? (['items'] as const) : []));
+    return {
+      success: true,
+      message: `${actor} ${summary}`,
+      inspiredCount: living.length,
+      droppedSupply: dropped,
+    };
   }
 
   public attackNearby(playerId: string) {

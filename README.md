@@ -52,6 +52,7 @@ Open [the local playtest](http://127.0.0.1:3000/playtest). No Twitch credentials
 | `!equip` | Equip the strongest available gear |
 | `!heal` | Consume a healing item |
 | `!wander` / `!stop` | Toggle automatic movement / stop it |
+| `!vote <theme>` | Vote for the next region's rebirth theme (when cataclysm/rebirth steering is active) |
 
 Legacy `!shieldbash`, `!backstab`, and `!fireball` aliases remain supported. Commands route through the single authoritative `GameRoom` with shared cooldown and round participation rules.
 
@@ -59,9 +60,11 @@ Legacy `!shieldbash`, `!backstab`, and `!fireball` aliases remain supported. Com
 
 - **Chatbus (receive-only chat):** Provide the path to an installed Chatbus browser module when launching locally:
   ```bash
-  CHATBUS_MODULE=/path/to/chatbus/dist-browser/chatbus.mjs node packages/backend/scripts/local-playtest.cjs
+  CHATBUS_MODULE=/path/to/chatbus/dist-browser/chatbus.mjs \
+  CHATBUS_CHANNELS=twitch:mychannel,kick:otherchannel \
+  node packages/backend/scripts/local-playtest.cjs
   ```
-  Select a platform and channel in `/playtest` to connect. No outbound chat messages are sent, and no arbitrary chat image URLs are fetched.
+  `CHATBUS_CHANNELS` accepts 1–4 unique `twitch:<name>` or `kick:<name>` entries (dev-only, receive-only); you can also select a platform and channel in `/playtest`. Connected feeds support `!vote <theme>` rebirth steering and normalized community events (`raid`, `subscription`, `gift-subscription`, `cheer`, `donation`) surfaced in the stream event ticker. No outbound chat messages are sent, and no arbitrary chat image URLs are fetched.
 - **Playalong / Twitch:** Optional Twitch Extension / Playalong adapters are included in the backend for hosted panel integration.
 - **OBS Browser Source:** Point a Browser Source at `http://127.0.0.1:3000/overlay` (for example `1920×1080`). Optional query params reposition the round HUD: `?hud=bottom-right&scale=1.2&inset=24` (`hud`: `top-left`, `top-right`, `bottom-left`, `bottom-right`, or `off`; `scale`: `0.75–1.5`; `inset`: `4–96`).
 

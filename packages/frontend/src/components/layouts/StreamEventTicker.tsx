@@ -11,6 +11,7 @@ function description(event: StreamEvent): string {
     case 'storm': return `${event.target} was lost to the ink`;
     case 'loot': return `${event.actor} picked up ${event.item}`;
     case 'search': return `${event.actor} finished searching ${event.landmark}`;
+    case 'community': return `${event.actor} ${event.summary}`;
   }
 }
 

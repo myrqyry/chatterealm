@@ -7,7 +7,8 @@ type StreamEventFields =
   | { kind: 'eliminated'; actor: string; target: string }
   | { kind: 'storm'; target: string }
   | { kind: 'loot'; actor: string; item: string }
-  | { kind: 'search'; actor: string; landmark: string };
+  | { kind: 'search'; actor: string; landmark: string }
+  | { kind: 'community'; actor: string; summary: string };
 
 export type StreamEvent = { sequence: number } & StreamEventFields;
 export type { StreamEventFields };
@@ -37,6 +38,7 @@ export function isStreamEvent(value: unknown): value is StreamEvent {
     case 'storm': return isLabel(v.target);
     case 'loot': return isLabel(v.actor) && isLabel(v.item);
     case 'search': return isLabel(v.actor) && isLabel(v.landmark);
+    case 'community': return isLabel(v.actor) && isLabel(v.summary);
     default: return false;
   }
 }

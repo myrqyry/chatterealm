@@ -12,6 +12,7 @@ export class StreamEventFeed {
     if ('target' in next) next.target = clean(next.target, 'Opponent');
     if ('item' in next) next.item = clean(next.item, 'Rare supply');
     if ('landmark' in next) next.landmark = clean(next.landmark, 'Landmark');
+    if ('summary' in next) next.summary = clean(next.summary, 'inspired the realm');
     if (!isStreamEvent(next)) return;
     this.sequence = next.sequence;
     this.pending.push(next);

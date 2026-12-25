@@ -1,4 +1,4 @@
-import { GameWorld, Position, GAME_CONFIG, getRebirthOrder } from '@chatterealm/shared';
+import { GameWorld, Position, GAME_CONFIG, getRebirthOrder, BiomeType, type Item, type RegionThemeId } from '@chatterealm/shared';
 import { LootManager } from './LootManager';
 import { NPCManager } from './NPCManager';
 import { buildingCells, positionKey, selectNewRegion, type RegionPlan } from './regionPlan';
@@ -22,6 +22,7 @@ export class CataclysmService {
   private initialRadius = 0;
   private redrawOrder: Position[] = [];
   private nextRegion: RegionPlan | null = null;
+  private nextThemeOverride: RegionThemeId | undefined;
   private readonly rebirthDuration = 15000;
   private cataclysmDurationMs = GAME_CONFIG.cataclysmDuration;
 
@@ -29,6 +30,31 @@ export class CataclysmService {
     this.lootManager = lootManager;
     this.npcManager = npcManager;
     this.occupiedPositions = occupiedPositions;
+  }
+
+  public setNextTheme(theme?: RegionThemeId): void {
+    this.nextThemeOverride = theme;
+  }
+
+  public dropCommunitySupply(gameWorld: GameWorld): Item | null {
+    if (gameWorld.items.length >= 40) return null;
+    const occupied = new Set([
+      ...gameWorld.players.filter(p => p.isAlive).map(p => positionKey(p.position)),
+      ...gameWorld.items.filter(i => i.position).map(i => positionKey(i.position!)),
+      ...buildingCells(gameWorld.buildings).map(positionKey),
+    ]);
+    const center = gameWorld.cataclysmCircle.center;
+    const spot = gameWorld.grid.flat()
+      .filter(t => t.type !== BiomeType.MOUNTAIN && !occupied.has(positionKey(t.position)))
+      .sort((a, b) =>
+        Math.hypot(a.position.x - center.x, a.position.y - center.y) -
+        Math.hypot(b.position.x - center.x, b.position.y - center.y))[0];
+    if (!spot) return null;
+    const generated = this.lootManager.generateTerrainBasedLoot(spot.position, spot.type, true);
+    if (!generated) return null;
+    const item: Item = { ...generated, isHidden: false, canBeLooted: true, revealProgress: 1 };
+    gameWorld.items.push(item);
+    return item;
   }
 
   /**
@@ -103,11 +129,13 @@ export class CataclysmService {
     const { center } = gameWorld.cataclysmCircle;
     // Reconstruct from the outside inward, matching the contraction.
     this.redrawOrder = getRebirthOrder(gameWorld.grid, center);
+    const preferredTheme = this.nextThemeOverride;
+    this.nextThemeOverride = undefined;
     this.nextRegion = selectNewRegion(
       gameWorld.grid,
       gameWorld.regionSeed ?? gameWorld.lastResetTime,
       gameWorld.players.map(p => p.position),
-      { planVersion: 2, previousTheme: gameWorld.regionTheme }
+      { planVersion: 2, previousTheme: gameWorld.regionTheme, preferredTheme }
     );
     gameWorld.cataclysmCircle.isActive = false;
     gameWorld.cataclysmCircle.nextShrinkTime = 0;
