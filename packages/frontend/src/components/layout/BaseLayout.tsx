@@ -10,6 +10,7 @@ import useResponsive from '../../hooks/useResponsive'; // Import the new hook
 interface BaseLayoutProps {
   mode: 'play' | 'spectate' | 'dev';
   showLegend?: boolean;
+  showSidebar?: boolean;
   legendPosition?: 'bottom' | 'top' | 'left' | 'right';
   headerContent?: React.ReactNode;
   sidebar?: React.ReactNode;
@@ -21,6 +22,7 @@ interface BaseLayoutProps {
 const BaseLayout: React.FC<BaseLayoutProps> = ({
   mode,
   showLegend = true,
+  showSidebar = true,
   legendPosition = 'bottom',
   headerContent,
   sidebar,
@@ -133,6 +135,7 @@ const BaseLayout: React.FC<BaseLayoutProps> = ({
         </main>
 
         {/* Sidebar - use explicitly passed sidebar if provided; otherwise render the default Sidebar for the current mode */}
+        {showSidebar && (
         <aside
           id="app-sidebar"
           role="complementary"
@@ -179,6 +182,7 @@ const BaseLayout: React.FC<BaseLayoutProps> = ({
             </div>
           )}
         </aside>
+        )}
       </div>
     </div>
   );

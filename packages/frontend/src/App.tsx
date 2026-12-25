@@ -16,6 +16,7 @@ import PlayerProfileWrapper from './components/player/PlayerProfile/PlayerProfil
 // Import mode-specific layouts
 import PlayLayout from './components/layouts/PlayLayout';
 import LiveSpectatorPage from './components/layouts/LiveSpectatorPage';
+import { isStaticPreviewMode } from './utils/staticPreview';
 
 const AnimationDemo = lazy(() => import('./components/AnimationDemo').then(m => ({ default: m.AnimationDemo })));
 const DrawingEffectsDemo = lazy(() => import('./components/DrawingEffectsDemo').then(m => ({ default: m.DrawingEffectsDemo })));
@@ -40,6 +41,7 @@ function App() {
 
   // Apply theme globally
   useTheme();
+  const staticPreview = isStaticPreviewMode();
 
   return (
     <Router basename={import.meta.env.BASE_URL}>
@@ -69,7 +71,12 @@ function App() {
           <Route
             path="/play"
             element={
-              <BaseLayout mode="play" headerContent={<ModeNavigation compact />}>
+              <BaseLayout
+                mode="play"
+                showLegend={!staticPreview}
+                showSidebar={!staticPreview}
+                headerContent={<ModeNavigation compact />}
+              >
                 <PlayLayout />
               </BaseLayout>
             }

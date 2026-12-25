@@ -1,4 +1,4 @@
-import { useState,useEffect } from 'react';
+import { lazy, Suspense, useState, useEffect } from 'react';
 import type { PlayerClass } from '@chatterealm/shared';
 import GameCanvas from '../GameCanvas';
 import CharacterBuilder from '../CharacterBuilder';
@@ -6,8 +6,12 @@ import { MaterialButton } from '../index';
 import { useGameStore } from '../../stores/gameStore';
 import { useClientStateStore } from '../../stores/clientStateStore';
 import { webSocketClient } from '../../services/webSocketClient';
+import { isStaticPreviewMode } from '../../utils/staticPreview';
+
+const StaticShowcase = lazy(() => import('./StaticShowcase'));
 
 export default function PlayLayout(){
+ const staticPreview = isStaticPreviewMode();
  const {gameWorld,currentPlayer,handleJoinGame}=useGameStore();
  const message=useClientStateStore(s=>s.gameMessage);
  const showMapGuide=useClientStateStore(s=>s.unifiedSettings.game.tutorialEnabled&&!s.mapGuideDismissed);
@@ -17,16 +21,20 @@ export default function PlayLayout(){
  const [attempt,setAttempt]=useState(0);
  const [joining,setJoining]=useState(false);
  useEffect(()=>{
+  if(staticPreview)return;
   let active=true;setConnection('connecting');
   webSocketClient.ensureConnected().then(()=>{if(active)setConnection('ready');},()=>{if(active)setConnection('failed');});
   return ()=>{active=false;};
- },[attempt]);
+ },[attempt,staticPreview]);
  useEffect(()=>{
   if(!joining)return;
   if(currentPlayer&&gameWorld){setJoining(false);return;}
   const timer=setTimeout(()=>setJoining(false),5000);
   return ()=>clearTimeout(timer);
  },[joining,currentPlayer,gameWorld]);
+ if(staticPreview){
+  return <Suspense fallback={<div className="p-6 text-sm text-text-secondary">Loading preview…</div>}><StaticShowcase/></Suspense>;
+ }
  const join=(data:{displayName:string;class:PlayerClass;avatar:string})=>{
   setBuilder(false);setJoining(true);handleJoinGame(data);
  };

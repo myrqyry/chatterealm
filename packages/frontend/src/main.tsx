@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import App from './App.tsx'
 import LiveSpectatorPage from './components/layouts/LiveSpectatorPage';
+import '@fontsource/noto-emoji';
 import './index.css'
 
 const ArtworkLab = lazy(() => import('./components/layouts/ArtworkLab'));

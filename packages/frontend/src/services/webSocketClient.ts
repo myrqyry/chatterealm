@@ -4,6 +4,7 @@ import { applyGameStateDeltas, COMPACT_PLAYER_AVATARS } from '@chatterealm/share
 import { useGameStore } from '../stores/gameStore';
 import { throttledLog, throttledError, throttledWarn } from '../utils/loggingUtils';
 import { soundService } from './soundService';
+import { isStaticPreviewMode } from '../utils/staticPreview';
 
 export interface PlayerCommand {
   type: 'move' | 'move_to' | 'attack' | 'ability' | 'pickup' | 'use_item' | 'start_cataclysm' | 'loot_nearby' | 'equip_best' | 'heal' | 'toggle_wander' | 'stop_wander' | 'search_nearby' | 'stop_search';
@@ -35,7 +36,12 @@ export class WebSocketClient {
           ? window.location.pathname.slice(basePath.length)
           : window.location.pathname
         ).replace(/\/+$/, '') || '/';
-    if (typeof window === 'undefined' || !['/overlay', '/artwork'].includes(routePath)) this.connect();
+    if (
+      typeof window === 'undefined' ||
+      (!['/overlay', '/artwork'].includes(routePath) && !isStaticPreviewMode())
+    ) {
+      this.connect();
+    }
   }
 
   /**
