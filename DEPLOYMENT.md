@@ -54,8 +54,21 @@ The normal backend can bind beyond loopback when optional local adapters are abs
 - If a port is occupied, identify the existing session before stopping anything; use a separate test port where supported.
 - On a space-constrained workstation use an isolated build tree on an appropriate volume. Preserve lockfile and tracked source, and clean up only your own unused build directories.
 
+## Static GitHub Pages preview
+
+The `.github/workflows/pages.yml` workflow builds the shared package and
+frontend with `VITE_BASE_PATH=/chatterealm/`, copies `index.html` to `404.html`
+so deep client routes resolve, and publishes only the frontend artifact. This
+runs on main pushes or manual workflow dispatch. It does not build, host or
+expose the Node/Socket.IO backend. Visit <https://myrqyry.github.io/chatterealm/>.
+
+The frontend detects `github.io` without `VITE_WS_URL` or `VITE_BACKEND_URL`
+and uses static showcase mode. `/play` shows artwork, theme controls and links
+to the artwork and animation demos; live gameplay, spectator and player profile
+state need the actual backend. Use the local launcher for full play and OBS.
+
 ## Public deployment prerequisites (not completed)
 
-Public identity/session authentication and authorization, endpoint and origin policy review, durable state/restore strategy, abuse and moderation controls, TLS, verified provider integration, dependency/license review, production monitoring, load testing and a tested deployment/rollback process are required. The separate Playalong integration needs registration, signing and HTTPS before use on Twitch. The old extension is not qualified. No public hosting, release, cloud configuration or deployment workflow is established by this guide.
+Public identity/session authentication and authorization, endpoint and origin policy review, durable state/restore strategy, abuse and moderation controls, TLS, verified provider integration, dependency/license review, production monitoring, load testing and a tested deployment/rollback process are required. The separate Playalong integration needs registration, signing and HTTPS before use on Twitch. The old extension is not qualified. The static frontend preview above is not a public multiplayer deployment; this guide does not establish public backend hosting or cloud production configuration.
 
 See [architecture](docs/architecture-current-state.md) for current boundaries and integration details.

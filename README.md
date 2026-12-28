@@ -14,6 +14,17 @@ A hand-drawn fantasy battle royale for stream chat and browser players. Explore 
 - **Atmosphere & biomes:** Six rotating biome themes paired with a hand-drawn weather overlay and reduced-motion support.
 - **Local artwork pipeline:** Bundled Rough.js sprite atlas and client-side raster-to-SVG ink conversion with optional cached three-frame ink-boil variants for native Twitch emotes.
 
+## Browser showcase (no backend)
+
+Open the [GitHub Pages preview](https://myrqyry.github.io/chatterealm/). When
+hosted on `github.io` without a configured backend, the play route shows a
+client-side showcase: switch parchment/dark/night themes, inspect the sprite
+atlas, or open the [Artwork Lab](https://myrqyry.github.io/chatterealm/artwork)
+and [Animation Demo](https://myrqyry.github.io/chatterealm/animations). The
+preview deliberately suppresses live Socket.IO connections and does not
+simulate an authoritative multiplayer session. For real gameplay and OBS,
+launch the loopback playtest below. See [static Pages deployment](DEPLOYMENT.md#static-github-pages-preview).
+
 ## Quick start
 
 Requires Node.js 20+ and pnpm 10.16.1.
